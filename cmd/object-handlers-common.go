@@ -18,6 +18,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -31,6 +32,17 @@ import (
 var (
 	etagRegex = regexp.MustCompile("\"*?([^\"]*?)\"*?$")
 )
+
+// setDeleteMarkerErrorHeaders sets the delete marker headers that S3 sends when a read without a
+// version ID finds that the latest version is a delete marker. An object layer reports that as a
+// missing object whose VersionID names the marker.
+func setDeleteMarkerErrorHeaders(w http.ResponseWriter, err error) {
+	var notFound ObjectNotFound
+	if errors.As(err, &notFound) && notFound.VersionID != "" {
+		w.Header()[xhttp.AmzVersionID] = []string{notFound.VersionID}
+		w.Header()[xhttp.AmzDeleteMarker] = []string{strconv.FormatBool(true)}
+	}
+}
 
 // Validates the preconditions for CopyObject, returns true if CopyObject operation should not proceed.
 // Preconditions supported are:
