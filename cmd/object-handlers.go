@@ -1633,7 +1633,7 @@ func (api ObjectAPIHandlers) PutObjectHandler(w http.ResponseWriter, r *http.Req
 
 	var (
 		objectEncryptionKey crypto.ObjectKey
-		pReader *PutObjReader
+		pReader             *PutObjReader
 	)
 	if objectAPI.IsEncryptionSupported() {
 		if _, ok := crypto.IsRequested(r.Header); ok && !HasSuffix(object, SlashSeparator) { // handle SSE requests
@@ -2050,6 +2050,12 @@ func (api ObjectAPIHandlers) NewMultipartUploadHandler(w http.ResponseWriter, r 
 		}
 	}
 
+	checksumAlgorithm, checksumType, s3Err := multipartChecksumHeaders(r.Header)
+	if s3Err != ErrNone {
+		WriteErrorResponse(ctx, w, errorCodes.ToAPIErr(s3Err), r.URL, guessIsBrowserReq(r))
+		return
+	}
+
 	var encMetadata = map[string]string{}
 
 	if objectAPI.IsEncryptionSupported() {
@@ -2126,6 +2132,13 @@ func (api ObjectAPIHandlers) NewMultipartUploadHandler(w http.ResponseWriter, r 
 	if err != nil {
 		WriteErrorResponse(ctx, w, ToAPIError(ctx, err), r.URL, guessIsBrowserReq(r))
 		return
+	}
+
+	// Like S3, the requested checksum algorithm and type are returned, even though these handlers
+	// don't store checksums.
+	if checksumAlgorithm != "" {
+		w.Header().Set(xhttp.AmzChecksumAlgorithm, checksumAlgorithm)
+		w.Header().Set(xhttp.AmzChecksumType, checksumType)
 	}
 
 	// Write success response.
