@@ -1947,6 +1947,8 @@ func toAPIErrorCode(ctx context.Context, err error) (apiErr APIErrorCode) {
 		apiErr = ErrStorageFull
 	case hash.BadDigest:
 		apiErr = ErrBadDigest
+	case hash.ChecksumMismatch:
+		apiErr = ErrBadDigest
 	case AllAccessDisabled:
 		apiErr = ErrAllAccessDisabled
 	case IncompleteBody:

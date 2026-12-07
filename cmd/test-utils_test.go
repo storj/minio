@@ -2062,6 +2062,12 @@ func registerBucketLevelFunc(bucket *mux.Router, api *ObjectAPIHandlers, apiFunc
 		case "DeleteMultipleObjects":
 			// Register DeleteMultipleObjects handler.
 			bucket.Methods(http.MethodPost).HandlerFunc(api.DeleteMultipleObjectsHandler).Queries("delete", "")
+		case "PutObjectRetention":
+			// Register PutObjectRetention handler.
+			bucket.Methods(http.MethodPut).Path("/{object:.+}").HandlerFunc(api.PutObjectRetentionHandler).Queries("retention", "")
+		case "PutObjectLegalHold":
+			// Register PutObjectLegalHold handler.
+			bucket.Methods(http.MethodPut).Path("/{object:.+}").HandlerFunc(api.PutObjectLegalHoldHandler).Queries("legal-hold", "")
 		case "NewMultipart":
 			// Register New Multipart upload handler.
 			bucket.Methods(http.MethodPost).Path("/{object:.+}").HandlerFunc(api.NewMultipartUploadHandler).Queries("uploads", "")
