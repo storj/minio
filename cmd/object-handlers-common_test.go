@@ -17,7 +17,11 @@
 package cmd
 
 import (
+	"errors"
+	"net/http/httptest"
 	"testing"
+
+	xhttp "storj.io/minio/cmd/http"
 )
 
 // Tests - canonicalizeETag()
@@ -50,4 +54,48 @@ func TestCanonicalizeETag(t *testing.T) {
 
 		}
 	}
+}
+
+// Tests - setDeleteMarkerErrorHeaders()
+func TestSetDeleteMarkerErrorHeaders(t *testing.T) {
+	testCases := []struct {
+		name          string
+		err           error
+		wantVersionID string
+		wantMarker    string
+	}{
+		{
+			name:          "delete marker",
+			err:           ObjectNotFound{Bucket: "bucket", Object: "object", VersionID: "version"},
+			wantVersionID: "version",
+			wantMarker:    "true",
+		},
+		{
+			name: "missing object",
+			err:  ObjectNotFound{Bucket: "bucket", Object: "object"},
+		},
+		{
+			name: "other error",
+			err:  errors.New("other"),
+		},
+	}
+	for _, test := range testCases {
+		t.Run(test.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			setDeleteMarkerErrorHeaders(rec, test.err)
+			if got := firstHeader(rec.Header()[xhttp.AmzVersionID]); got != test.wantVersionID {
+				t.Fatalf("Expected version ID %q, got %q", test.wantVersionID, got)
+			}
+			if got := firstHeader(rec.Header()[xhttp.AmzDeleteMarker]); got != test.wantMarker {
+				t.Fatalf("Expected delete marker %q, got %q", test.wantMarker, got)
+			}
+		})
+	}
+}
+
+func firstHeader(values []string) string {
+	if len(values) == 0 {
+		return ""
+	}
+	return values[0]
 }

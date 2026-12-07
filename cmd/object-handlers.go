@@ -439,6 +439,7 @@ func (api ObjectAPIHandlers) GetObjectHandler(w http.ResponseWriter, r *http.Req
 			if isErrPreconditionFailed(err) {
 				return
 			}
+			setDeleteMarkerErrorHeaders(w, err)
 			if globalBucketVersioningSys.Enabled(bucket) && gr != nil {
 				if !gr.ObjInfo.VersionPurgeStatus.Empty() {
 					// Shows the replication status of a permanent delete of a version
@@ -724,6 +725,7 @@ func (api ObjectAPIHandlers) HeadObjectHandler(w http.ResponseWriter, r *http.Re
 			}
 		}
 		if !proxy || perr != nil {
+			setDeleteMarkerErrorHeaders(w, err)
 			if globalBucketVersioningSys.Enabled(bucket) {
 				if !objInfo.VersionPurgeStatus.Empty() {
 					// Shows the replication status of a permanent delete of a version
