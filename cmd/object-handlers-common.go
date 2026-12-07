@@ -22,6 +22,7 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	xhttp "storj.io/minio/cmd/http"
@@ -31,6 +32,46 @@ import (
 var (
 	etagRegex = regexp.MustCompile("\"*?([^\"]*?)\"*?$")
 )
+
+// multipartChecksumHeaders returns the checksum algorithm and type that a CreateMultipartUpload
+// request declares, with the type defaulted like S3. An empty algorithm means the request
+// declared no checksum.
+func multipartChecksumHeaders(h http.Header) (algorithm, checksumType string, s3Err APIErrorCode) {
+	algorithm = strings.ToUpper(h.Get(xhttp.AmzChecksumAlgorithm))
+	if algorithm == "" {
+		if h.Get(xhttp.AmzChecksumType) != "" {
+			return "", "", ErrInvalidRequest
+		}
+		return "", "", ErrNone
+	}
+
+	isCRC := algorithm == "CRC32" || algorithm == "CRC32C" || algorithm == "CRC64NVME"
+	switch algorithm {
+	case "CRC32", "CRC32C", "CRC64NVME", "SHA1", "SHA256":
+	default:
+		return "", "", ErrInvalidRequest
+	}
+
+	switch checksumType = h.Get(xhttp.AmzChecksumType); checksumType {
+	case "":
+		if algorithm == "CRC64NVME" {
+			checksumType = "FULL_OBJECT"
+		} else {
+			checksumType = "COMPOSITE"
+		}
+	case "COMPOSITE":
+		if algorithm == "CRC64NVME" {
+			return "", "", ErrInvalidRequest
+		}
+	case "FULL_OBJECT":
+		if !isCRC {
+			return "", "", ErrInvalidRequest
+		}
+	default:
+		return "", "", ErrInvalidRequest
+	}
+	return algorithm, checksumType, ErrNone
+}
 
 // Validates the preconditions for CopyObject, returns true if CopyObject operation should not proceed.
 // Preconditions supported are:

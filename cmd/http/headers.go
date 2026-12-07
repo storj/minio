@@ -117,6 +117,11 @@ const (
 	Checksum            = "Checksum"
 	ObjectParts         = "ObjectParts"
 
+	// Multipart upload checksum declaration. CreateMultipartUpload echoes the algorithm and type
+	// that the request declares.
+	AmzChecksumAlgorithm = "X-Amz-Checksum-Algorithm"
+	AmzChecksumType      = "X-Amz-Checksum-Type"
+
 	AmzMetaUnencryptedContentLength = "X-Amz-Meta-X-Amz-Unencrypted-Content-Length"
 	AmzMetaUnencryptedContentMD5    = "X-Amz-Meta-X-Amz-Unencrypted-Content-Md5"
 
