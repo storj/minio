@@ -16,7 +16,7 @@
 
 var webpack = require('webpack')
 var path = require('path')
-var glob = require('glob-all')
+var { globSync } = require('glob')
 var CopyWebpackPlugin = require('copy-webpack-plugin')
 var { PurgeCSSPlugin } = require('purgecss-webpack-plugin')
 
@@ -97,7 +97,7 @@ var exports = {
     ]}),
     new webpack.ContextReplacementPlugin(/moment[\\\/]locale$/, /^\.\/(en)$/),
     new PurgeCSSPlugin({
-      paths: glob.sync([
+      paths: globSync([
         path.join(__dirname, 'app/index.html'),
         path.join(__dirname, 'app/js/*.js')
       ])
